@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SmartGate | Gestion Intelligente des Absences Scolaires</title>
+    <meta name="description" content="SmartGate automatise la gestion des présences scolaires par badge RFID. Solution moderne, fiable et rapide pour les établissements au Maroc. Suivi en temps réel, rapports automatiques.">
+    <meta name="keywords" content="SmartGate, gestion absences, RFID, école, Maroc, présence scolaire, badge, automatisation, Injaz, Raspberry Pi">
+    <meta name="author" content="SmartGate">
+    <meta property="og:title" content="SmartGate | Gestion Intelligente des Absences Scolaires">
+    <meta property="og:description" content="Automatisez la gestion des présences par badge RFID. Solution rapide et fiable pour les écoles au Maroc.">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#0B1A35">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --navy: #060e1f;
+            --navy2: #0a1830;
+            --navy3: #0d1f3d;
+            --teal: #00d4c8;
+            --teal2: #00a69b;
+            --teal-dark: #008f85;
+            --teal-glow: rgba(0, 212, 200, 0.18);
+            --teal-glow-strong: rgba(0, 212, 200, 0.35);
+            --white: #ffffff;
+            --off-white: #e8ecf2;
+            --gray: #8895b5;
+            --gray2: #5a6988;
+            --gray-dark: #3b4a68;
+            --card: #0c1c38;
+            --card-hover: #0f2346;
+            --border: rgba(0, 212, 200, 0.18);
+            --border-light: rgba(255, 255, 255, 0.07);
+            --border-strong: rgba(0, 212, 200, 0.35);
+            --shadow-card: 0 20px 40px -16px rgba(0, 0, 0, 0.5);
+            --shadow-glow: 0 0 60px -10px rgba(0, 212, 200, 0.25);
+            --shadow-btn: 0 8px 24px rgba(0, 180, 165, 0.3);
+            --radius-sm: 10px;
+            --radius: 16px;
+            --radius-lg: 24px;
+            --radius-xl: 32px;
+            --radius-full: 9999px;
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition-spring: 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            --transition-smooth: 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            --font-heading: 'Syne', sans-serif;
+            --font-body: 'DM Sans', sans-serif;
+            --font-ui: 'Inter', sans-serif;
+            --max-width: 1280px;
+            --header-height: 72px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: var(--header-height);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        body {
+            background: var(--navy);
+            color: var(--white);
+            font-family: var(--font-body);
+            font-size: 16px;
+            line-height: 1.65;
+            overflow-x: hidden;
+            cursor: default;
+        }
+        body::-webkit-scrollbar {
+            width: 6px;
+        }
+        body::-webkit-scrollbar-track {
+            background: var(--navy);
+        }
+        body::-webkit-scrollbar-thumb {
+            background: var(--teal-dark);
+            border-radius: 10px;
+        }
+
+        /* ========== PRELOADER ========== */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--navy);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        #preloader.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .loader-ring {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            border: 3px solid var(--border-light);
+            border-top-color: var(--teal);
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ========== SCROLL PROGRESS BAR ========== */
+        #scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--teal), #00f0d8);
+            z-index: 101;
+            border-radius: 0 3px 3px 0;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 12px rgba(0, 212, 200, 0.5);
+        }
+
+        /* ========== BACK TO TOP ========== */
+        #back-to-top {
+            position: fixed;
+            bottom: 28px;
+            right: 28px;
+            z-index: 99;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--teal);
+            color: var(--navy);
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-btn);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(20px);
+            transition: all var(--transition);
+        }
+        #back-to-top.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        #back-to-top:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 32px rgba(0, 200, 180, 0.5);
+            background: #00f0d8;
+        }
+
+        /* ========== WHATSAPP FLOATING BUTTON ========== */
+        #whatsapp-float {
+            position: fixed;
+            bottom: 28px;
+            left: 28px;
+            z-index: 99;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: #25D366;
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 28px rgba(37, 211, 102, 0.35);
+            transition: all var(--transition);
+            text-decoration: none;
+            animation: gentle-bounce 2s ease-in-out infinite;
+        }
+        @keyframes gentle-bounce {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-8px);
+            }
+            50% {
+                transform: translateY(0);
+            }
+            70% {
+                transform: translateY(-4px);
+            }
+        }
+        #whatsapp-float:hover {
+            transform: scale(1.1);
+            box-shadow: 0 14px 36px rgba(37, 211, 102, 0.5);
+        }
+
+        /* ========== TEXTURE BACKGROUND ========== */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 280 280' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.018'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            filter: blur(120px);
+        }
+        .bg-orb-1 {
+            width: 700px;
+            height: 700px;
+            top: -200px;
+            right: -200px;
+            background: radial-gradient(circle, rgba(0, 200, 185, 0.07), transparent 70%);
+            animation: orb-drift 20s ease-in-out infinite;
+        }
+        .bg-orb-2 {
+            width: 500px;
+            height: 500px;
+            bottom: -150px;
+            left: -150px;
+            background: radial-gradient(circle, rgba(0, 180, 220, 0.05), transparent 70%);
+            animation: orb-drift 25s ease-in-out infinite reverse;
+        }
+        @keyframes orb-drift {
+            0%,
+            100% {
+                transform: translate(0, 0);
+            }
+            25% {
+                transform: translate(30px, -40px);
+            }
+            50% {
+                transform: translate(-20px, 20px);
+            }
+            75% {
+                transform: translate(40px, 30px);
+            }
+        }
+
+        /* ========== HEADER / NAV ========== */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            height: var(--header-height);
+            background: rgba(6, 14, 31, 0.88);
+            backdrop-filter: blur(20px) saturate(140%);
+            -webkit-backdrop-filter: blur(20px) saturate(140%);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            transition: all var(--transition);
+        }
+        header.scrolled {
+            background: rgba(6, 14, 31, 0.96);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            border-bottom-color: rgba(0, 212, 200, 0.25);
+        }
+        .nav-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: var(--max-width);
+            margin: 0 auto;
+            padding: 0 5%;
+            gap: 24px;
+        }
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+        .nav-logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 15px;
+            color: var(--navy);
+            letter-spacing: -1px;
+            box-shadow: 0 0 20px rgba(0, 200, 180, 0.3);
+        }
+        .nav-logo-text {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 21px;
+            color: var(--white);
+            letter-spacing: -0.5px;
+        }
+        .nav-logo-text span {
+            color: var(--teal);
+        }
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+            align-items: center;
+        }
+        .nav-links a {
+            color: var(--gray);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            transition: color var(--transition);
+            position: relative;
+            padding: 4px 0;
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--teal);
+            border-radius: 2px;
+            transition: width var(--transition);
+        }
+        .nav-links a:hover,
+        .nav-links a.active {
+            color: var(--teal);
+        }
+        .nav-links a:hover::after,
+        .nav-links a.active::after {
+            width: 100%;
+        }
+        .nav-cta {
+            background: var(--teal);
+            color: var(--navy);
+            border: none;
+            padding: 10px 22px;
+            border-radius: var(--radius-full);
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all var(--transition);
+            box-shadow: var(--shadow-btn);
+            white-space: nowrap;
+            letter-spacing: -0.3px;
+        }
+        .nav-cta:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(0, 200, 180, 0.45);
+            background: #00f0d8;
+        }
+        .hamburger {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 6px;
+            z-index: 102;
+        }
+        .hamburger span {
+            display: block;
+            width: 26px;
+            height: 2.5px;
+            background: var(--white);
+            border-radius: 4px;
+            margin: 6px 0;
+            transition: all var(--transition);
+        }
+        .hamburger.active span:nth-child(1) {
+            transform: rotate(45deg) translate(5px, 6px);
+        }
+        .hamburger.active span:nth-child(2) {
+            opacity: 0;
+        }
+        .hamburger.active span:nth-child(3) {
+            transform: rotate(-45deg) translate(5px, -6px);
+        }
+
+        /* ========== SECTIONS GÉNÉRALES ========== */
+        section {
+            position: relative;
+            z-index: 1;
+            padding: 100px 5%;
+        }
+        .section-inner {
+            max-width: var(--max-width);
+            margin: 0 auto;
+        }
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--teal);
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            font-family: var(--font-ui);
+            background: rgba(0, 212, 200, 0.08);
+            border: 1px solid var(--border);
+            padding: 6px 16px;
+            border-radius: var(--radius-full);
+        }
+        .section-label-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--teal);
+            animation: pulse-dot 2s infinite;
+        }
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.3;
+                transform: scale(0.6);
+            }
+        }
+        h2 {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: clamp(30px, 4.5vw, 48px);
+            letter-spacing: -1.8px;
+            margin-bottom: 18px;
+            line-height: 1.12;
+        }
+        h2 .highlight {
+            color: var(--teal);
+            position: relative;
+        }
+        .section-desc {
+            font-size: 17px;
+            color: var(--gray);
+            max-width: 620px;
+            line-height: 1.7;
+            font-weight: 300;
+            margin-bottom: 56px;
+        }
+        .center-text {
+            text-align: center;
+        }
+        .center-text .section-desc {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        /* ========== HERO ========== */
+        #hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding-top: calc(var(--header-height) + 40px);
+            padding-bottom: 60px;
+            overflow: hidden;
+        }
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 56px;
+            align-items: center;
+            width: 100%;
+            max-width: var(--max-width);
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 212, 200, 0.1);
+            border: 1px solid var(--border);
+            padding: 7px 20px;
+            border-radius: var(--radius-full);
+            margin-bottom: 24px;
+            font-size: 12px;
+            color: var(--teal);
+            font-weight: 600;
+            letter-spacing: 1.2px;
+            font-family: var(--font-ui);
+        }
+        .hero-badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--teal);
+            animation: pulse-dot 2s infinite;
+        }
+        h1 {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: clamp(40px, 5.5vw, 68px);
+            line-height: 1.06;
+            letter-spacing: -2.5px;
+            margin-bottom: 24px;
+        }
+        h1 .line2 {
+            color: var(--teal);
+        }
+        .hero-desc {
+            font-size: 17px;
+            color: var(--gray);
+            line-height: 1.7;
+            max-width: 500px;
+            margin-bottom: 36px;
+            font-weight: 300;
+        }
+        .hero-btns {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .btn-primary {
+            background: var(--teal);
+            color: var(--navy);
+            padding: 15px 34px;
+            border-radius: var(--radius);
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 15px;
+            text-decoration: none;
+            transition: all var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: var(--shadow-btn);
+            cursor: pointer;
+            border: none;
+            letter-spacing: -0.4px;
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 16px 36px rgba(0, 200, 180, 0.45);
+            background: #00f0d8;
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--white);
+            padding: 15px 34px;
+            border-radius: var(--radius);
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            font-family: var(--font-heading);
+            font-weight: 600;
+            font-size: 15px;
+            text-decoration: none;
+            transition: all var(--transition);
+            cursor: pointer;
+            letter-spacing: -0.4px;
+        }
+        .btn-outline:hover {
+            border-color: var(--teal);
+            color: var(--teal);
+            background: rgba(0, 212, 200, 0.04);
+        }
+        .hero-stats {
+            display: flex;
+            gap: 48px;
+            margin-top: 48px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border-light);
+            flex-wrap: wrap;
+        }
+        .stat-num {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 32px;
+            color: var(--teal);
+            letter-spacing: -1px;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: var(--gray);
+            margin-top: 4px;
+            letter-spacing: 0.3px;
+        }
+        /* Device mockup */
+        .hero-device {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .device-wrapper {
+            position: relative;
+        }
+        .device-card {
+            width: 340px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 28px 24px;
+            position: relative;
+            box-shadow: var(--shadow-card), 0 0 0 1px rgba(0, 212, 200, 0.08);
+            animation: float-device 6s ease-in-out infinite;
+        }
+        @keyframes float-device {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-12px);
+            }
+        }
+        .device-top {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 24px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .device-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        .device-title {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--white);
+        }
+        .device-sub {
+            font-size: 11px;
+            color: var(--gray);
+        }
+        .device-status {
+            margin-left: auto;
+            background: rgba(0, 212, 200, 0.1);
+            border: 1px solid var(--border);
+            color: var(--teal);
+            padding: 5px 14px;
+            border-radius: var(--radius-full);
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--teal);
+            animation: pulse-dot 1.2s infinite;
+        }
+        .scan-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .scan-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            animation: scanSlideIn 0.5s ease forwards;
+            opacity: 0;
+        }
+        .scan-item:nth-child(1) {
+            animation-delay: 0.1s;
+        }
+        .scan-item:nth-child(2) {
+            animation-delay: 0.3s;
+        }
+        .scan-item:nth-child(3) {
+            animation-delay: 0.6s;
+        }
+        .scan-item:nth-child(4) {
+            animation-delay: 0.9s;
+        }
+        @keyframes scanSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .scan-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1a3050, #0d1f3d);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 12px;
+            flex-shrink: 0;
+            color: var(--off-white);
+        }
+        .scan-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--white);
+        }
+        .scan-time {
+            font-size: 10px;
+            color: var(--gray);
+        }
+        .scan-badge {
+            margin-left: auto;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 12px;
+            border-radius: var(--radius-full);
+        }
+        .badge-present {
+            background: rgba(0, 212, 200, 0.15);
+            color: var(--teal);
+        }
+        .badge-absent {
+            background: rgba(255, 100, 100, 0.2);
+            color: #ff8888;
+        }
+        .float-card {
+            position: absolute;
+            background: rgba(12, 28, 56, 0.92);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 14px 20px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+            z-index: 2;
+        }
+        .float-card-1 {
+            top: -22px;
+            right: -22px;
+            animation: float-card 3.5s ease-in-out infinite 0.5s;
+        }
+        .float-card-2 {
+            bottom: -22px;
+            left: -22px;
+            animation: float-card 4s ease-in-out infinite 0.2s;
+        }
+        @keyframes float-card {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+        .fc-val {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 26px;
+            color: var(--teal);
+            letter-spacing: -1px;
+        }
+        .fc-label {
+            font-size: 11px;
+            color: var(--gray);
+            letter-spacing: 0.3px;
+        }
+
+        /* ========== SECTION LOGOS / PARTENAIRES ========== */
+        #partners {
+            background: var(--navy2);
+            padding: 48px 5%;
+            border-top: 1px solid var(--border-light);
+            border-bottom: 1px solid var(--border-light);
+        }
+        .partners-grid {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 48px;
+            max-width: var(--max-width);
+            margin: 0 auto;
+            opacity: 0.7;
+            filter: grayscale(40%);
+        }
+        .partner-logo {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 18px;
+            color: var(--gray);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .partner-logo i {
+            font-size: 24px;
+            color: var(--teal);
+            opacity: 0.6;
+        }
+
+        /* ========== FEATURES ========== */
+        #features {
+            background: linear-gradient(180deg, var(--navy), var(--navy2) 60%);
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+        .feature-card {
+            background: var(--card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            padding: 36px 28px;
+            transition: all var(--transition-smooth);
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at center, rgba(0, 212, 200, 0.04), transparent 60%);
+            opacity: 0;
+            transition: opacity var(--transition-smooth);
+        }
+        .feature-card:hover {
+            transform: translateY(-8px);
+            border-color: var(--border-strong);
+            box-shadow: var(--shadow-card), 0 0 50px -10px rgba(0, 200, 180, 0.15);
+            background: var(--card-hover);
+        }
+        .feature-card:hover::before {
+            opacity: 1;
+        }
+        .feature-icon-wrap {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            background: rgba(0, 212, 200, 0.1);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            margin-bottom: 22px;
+            position: relative;
+            z-index: 1;
+            transition: all var(--transition);
+        }
+        .feature-card:hover .feature-icon-wrap {
+            background: rgba(0, 212, 200, 0.18);
+            border-color: var(--border-strong);
+            box-shadow: 0 0 24px rgba(0, 200, 180, 0.2);
+        }
+        .feature-title {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 20px;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+        .feature-desc {
+            font-size: 14px;
+            color: var(--gray);
+            line-height: 1.65;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ========== GUIDE / STEPS ========== */
+        #guide {
+            background: var(--navy);
+        }
+        .steps-container {
+            max-width: 850px;
+            margin: 0 auto;
+            position: relative;
+        }
+        .steps-container::before {
+            content: '';
+            position: absolute;
+            left: 35px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+            z-index: 0;
+        }
+        .step {
+            display: flex;
+            gap: 28px;
+            align-items: flex-start;
+            padding: 28px 0;
+            position: relative;
+            z-index: 1;
+        }
+        .step-num {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: var(--card);
+            border: 2px solid var(--border-strong);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 26px;
+            color: var(--teal);
+            letter-spacing: -1px;
+            transition: all var(--transition);
+            position: relative;
+            z-index: 2;
+        }
+        .step:hover .step-num {
+            background: var(--teal);
+            color: var(--navy);
+            border-color: var(--teal);
+            box-shadow: 0 0 36px rgba(0, 200, 180, 0.35);
+        }
+        .step-title {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+        .step-desc {
+            color: var(--gray);
+            font-size: 15px;
+            line-height: 1.7;
+            font-weight: 300;
+        }
+        .step-tag {
+            display: inline-block;
+            background: rgba(0, 212, 200, 0.07);
+            border: 1px solid var(--border);
+            color: var(--teal);
+            padding: 4px 16px;
+            border-radius: var(--radius-full);
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 12px;
+            letter-spacing: 0.5px;
+            font-family: var(--font-ui);
+        }
+
+        /* ========== VIDEO DEMO ========== */
+        #demo-video {
+            background: var(--navy2);
+        }
+        .video-wrapper {
+            position: relative;
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-card);
+            max-width: 800px;
+            margin: 0 auto;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            cursor: pointer;
+        }
+        .video-wrapper iframe,
+        .video-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .video-placeholder {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a1830, #0d1f3d);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 64px;
+            color: var(--teal);
+            transition: all var(--transition);
+            position: relative;
+        }
+        .video-placeholder .play-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--teal);
+            color: var(--navy);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            box-shadow: 0 0 60px rgba(0, 200, 180, 0.5);
+            transition: all var(--transition);
+            z-index: 2;
+        }
+        .video-placeholder:hover .play-btn {
+            transform: scale(1.1);
+            box-shadow: 0 0 80px rgba(0, 200, 180, 0.7);
+        }
+        .video-placeholder::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 1;
+        }
+
+        /* ========== TESTIMONIALS ========== */
+        #testimonials {
+            background: var(--navy);
+        }
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+        .testimonial-card {
+            background: var(--card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            padding: 32px 28px;
+            transition: all var(--transition);
+            position: relative;
+        }
+        .testimonial-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-card);
+        }
+        .testimonial-quote {
+            font-size: 40px;
+            color: var(--teal);
+            line-height: 0.6;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+        .testimonial-text {
+            font-size: 14px;
+            color: var(--off-white);
+            line-height: 1.7;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-top: 1px solid var(--border-light);
+            padding-top: 16px;
+        }
+        .testimonial-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1a3a5c, #0e2040);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .testimonial-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .testimonial-role {
+            font-size: 11px;
+            color: var(--gray);
+        }
+        .testimonial-stars {
+            color: #f0c040;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        /* ========== FAQ ========== */
+        #faq {
+            background: var(--navy2);
+        }
+        .faq-list {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .faq-item {
+            background: var(--card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            transition: all var(--transition);
+            cursor: pointer;
+        }
+        .faq-item:hover {
+            border-color: var(--border);
+        }
+        .faq-item.active {
+            border-color: var(--border-strong);
+            box-shadow: 0 0 30px -8px rgba(0, 200, 180, 0.12);
+        }
+        .faq-question {
+            padding: 20px 24px;
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            font-family: var(--font-heading);
+            letter-spacing: -0.3px;
+        }
+        .faq-icon {
+            flex-shrink: 0;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(0, 212, 200, 0.1);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            transition: all var(--transition);
+            color: var(--teal);
+        }
+        .faq-item.active .faq-icon {
+            transform: rotate(45deg);
+            background: var(--teal);
+            color: var(--navy);
+            border-color: var(--teal);
+        }
+        .faq-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+        }
+        .faq-item.active .faq-answer {
+            max-height: 300px;
+            padding: 0 24px 24px;
+        }
+        .faq-answer p {
+            color: var(--gray);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* ========== SPECS ========== */
+        #specs {
+            background: var(--navy);
+        }
+        .specs-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+        .specs-block {
+            background: var(--card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            padding: 34px 30px;
+            transition: all var(--transition);
+        }
+        .specs-block:hover {
+            border-color: var(--border-strong);
+            box-shadow: var(--shadow-card);
+        }
+        .specs-block-title {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--teal);
+            letter-spacing: 1.5px;
+            margin-bottom: 22px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .spec-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 14px;
+        }
+        .spec-row:last-child {
+            border-bottom: none;
+        }
+        .spec-key {
+            color: var(--gray);
+        }
+        .spec-val {
+            font-weight: 500;
+            color: var(--white);
+        }
+        .spec-val.teal {
+            color: var(--teal);
+            font-weight: 700;
+        }
+
+        /* ========== ORDER / PRICING ========== */
+        #order {
+            background: var(--navy2);
+        }
+        .order-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 28px;
+        }
+        .order-card {
+            background: var(--card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-xl);
+            padding: 42px 34px;
+            transition: all var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        .order-card.featured {
+            border-color: var(--teal);
+            background: linear-gradient(160deg, #0e2448, #0a1830);
+            box-shadow: 0 0 50px -10px rgba(0, 200, 180, 0.2);
+        }
+        .order-card.featured::after {
+            content: '🌟 RECOMMANDÉ';
+            position: absolute;
+            top: 16px;
+            right: -30px;
+            background: var(--teal);
+            color: var(--navy);
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 10px;
+            padding: 6px 40px;
+            transform: rotate(45deg);
+            letter-spacing: 1.2px;
+            z-index: 2;
+        }
+        .order-icon {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+        .order-title {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 28px;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+        .order-desc {
+            color: var(--gray);
+            font-size: 14px;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+        .order-price {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 44px;
+            color: var(--teal);
+            letter-spacing: -2px;
+        }
+        .order-price-note {
+            font-size: 12px;
+            color: var(--gray);
+            margin-bottom: 28px;
+        }
+        .order-features {
+            list-style: none;
+            margin-bottom: 32px;
+        }
+        .order-features li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 10px;
+        }
+        .order-features li i {
+            color: var(--teal);
+            font-size: 12px;
+            background: rgba(0, 212, 200, 0.1);
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-order {
+            background: var(--teal);
+            color: var(--navy);
+            padding: 15px;
+            border-radius: var(--radius);
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 15px;
+            text-align: center;
+            text-decoration: none;
+            display: block;
+            transition: all var(--transition);
+            cursor: pointer;
+            border: none;
+            letter-spacing: -0.4px;
+        }
+        .btn-order:hover {
+            background: #00f0d8;
+            box-shadow: var(--shadow-btn);
+            transform: translateY(-2px);
+        }
+        .btn-order-outline {
+            background: transparent;
+            border: 1.5px solid var(--teal);
+            color: var(--teal);
+        }
+        .btn-order-outline:hover {
+            background: rgba(0, 212, 200, 0.08);
+            color: var(--teal);
+        }
+
+        /* ========== CONTACT INFO ========== */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 48px;
+        }
+        .contact-item {
+            background: var(--card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            transition: all var(--transition);
+        }
+        .contact-item:hover {
+            border-color: var(--border-strong);
+        }
+        .contact-icon {
+            font-size: 26px;
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: rgba(0, 212, 200, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .contact-label {
+            font-size: 11px;
+            color: var(--gray);
+            letter-spacing: 0.5px;
+        }
+        .contact-val {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--white);
+        }
+
+        /* ========== FOOTER ========== */
+        footer {
+            background: var(--navy);
+            border-top: 1px solid var(--border-light);
+            padding: 56px 5% 32px;
+            position: relative;
+            z-index: 1;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1.5fr;
+            gap: 36px;
+            max-width: var(--max-width);
+            margin: 0 auto 40px;
+        }
+        .footer-logo {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 24px;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+        .footer-logo span {
+            color: var(--teal);
+        }
+        .footer-sub {
+            font-size: 13px;
+            color: var(--gray);
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+        .footer-heading {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 14px;
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+        }
+        .footer-links-list {
+            list-style: none;
+        }
+        .footer-links-list li {
+            margin-bottom: 8px;
+        }
+        .footer-links-list a {
+            color: var(--gray);
+            text-decoration: none;
+            font-size: 13px;
+            transition: color var(--transition);
+        }
+        .footer-links-list a:hover {
+            color: var(--teal);
+        }
+        .footer-newsletter-form {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .footer-newsletter-form input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            padding: 10px 14px;
+            color: #fff;
+            font-family: var(--font-body);
+            font-size: 13px;
+            outline: none;
+            transition: border-color var(--transition);
+        }
+        .footer-newsletter-form input:focus {
+            border-color: var(--teal);
+        }
+        .footer-newsletter-form button {
+            background: var(--teal);
+            color: var(--navy);
+            border: none;
+            border-radius: var(--radius);
+            padding: 10px 18px;
+            font-family: var(--font-heading);
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition);
+            font-size: 13px;
+        }
+        .footer-newsletter-form button:hover {
+            background: #00f0d8;
+        }
+        .footer-bottom {
+            border-top: 1px solid var(--border-light);
+            padding-top: 24px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--gray2);
+            max-width: var(--max-width);
+            margin: 0 auto;
+        }
+
+        /* ========== MODAL ========== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-xl);
+            padding: 40px 36px;
+            max-width: 520px;
+            width: 92%;
+            transform: translateY(20px) scale(0.97);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1);
+        }
+        .modal h3 {
+            font-family: var(--font-heading);
+            font-weight: 800;
+            font-size: 24px;
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+        .modal p {
+            color: var(--gray);
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .form-group {
+            margin-bottom: 18px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--gray);
+            letter-spacing: 0.5px;
+            font-family: var(--font-ui);
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            color: #fff;
+            font-family: var(--font-body);
+            font-size: 14px;
+            outline: none;
+            transition: all var(--transition);
+            resize: vertical;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: var(--teal);
+            box-shadow: 0 0 0 3px rgba(0, 212, 200, 0.08);
+        }
+        .form-group select option {
+            background: var(--navy2);
+            color: #fff;
+        }
+        .modal-btns {
+            display: flex;
+            gap: 12px;
+            margin-top: 28px;
+        }
+        .btn-close {
+            background: transparent;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-full);
+            padding: 13px;
+            flex: 1;
+            cursor: pointer;
+            color: var(--gray);
+            font-family: var(--font-heading);
+            font-weight: 600;
+            transition: all var(--transition);
+            font-size: 14px;
+        }
+        .btn-close:hover {
+            border-color: #fff;
+            color: #fff;
+        }
+        .btn-submit {
+            background: var(--teal);
+            border: none;
+            border-radius: var(--radius-full);
+            padding: 13px;
+            flex: 2;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: var(--font-heading);
+            color: var(--navy);
+            transition: all var(--transition);
+            font-size: 14px;
+        }
+        .btn-submit:hover {
+            background: #00f0d8;
+            box-shadow: var(--shadow-btn);
+        }
+
+        /* ========== TOAST ========== */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #00c9a0;
+            color: #000;
+            padding: 15px 28px;
+            border-radius: var(--radius-full);
+            font-weight: 700;
+            transform: translateY(120px);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 400;
+            box-shadow: 0 12px 28px rgba(0, 180, 150, 0.5);
+            font-family: var(--font-heading);
+            font-size: 14px;
+            letter-spacing: -0.3px;
+        }
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1024px) {
+            .features-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .testimonials-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .hamburger {
+                display: block;
+            }
+            .nav-links {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                width: 280px;
+                height: 100vh;
+                background: rgba(10, 24, 48, 0.98);
+                backdrop-filter: blur(20px);
+                flex-direction: column;
+                padding: 100px 32px 40px;
+                gap: 24px;
+                transition: right var(--transition-smooth);
+                border-left: 1px solid var(--border);
+                z-index: 101;
+            }
+            .nav-links.open {
+                right: 0;
+            }
+            .nav-cta {
+                padding: 8px 16px;
+                font-size: 12px;
+            }
+            .hero-grid {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+            .hero-desc {
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .hero-btns {
+                justify-content: center;
+            }
+            .hero-stats {
+                justify-content: center;
+            }
+            .hero-device {
+                display: none;
+            }
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+            .testimonials-grid {
+                grid-template-columns: 1fr;
+            }
+            .order-grid {
+                grid-template-columns: 1fr;
+            }
+            .specs-grid {
+                grid-template-columns: 1fr;
+            }
+            .contact-grid {
+                grid-template-columns: 1fr;
+            }
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+            .partners-grid {
+                gap: 28px;
+            }
+            #whatsapp-float {
+                bottom: 20px;
+                left: 20px;
+                width: 44px;
+                height: 44px;
+                font-size: 22px;
+            }
+            #back-to-top {
+                bottom: 20px;
+                right: 20px;
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+            .steps-container::before {
+                left: 28px;
+            }
+            .step-num {
+                width: 56px;
+                height: 56px;
+                font-size: 20px;
+            }
+        }
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 36px;
+                letter-spacing: -1.5px;
+            }
+            h2 {
+                font-size: 26px;
+                letter-spacing: -1px;
+            }
+            section {
+                padding: 60px 4%;
+            }
+            .hero-stats {
+                gap: 24px;
+            }
+            .stat-num {
+                font-size: 24px;
+            }
+            .modal {
+                padding: 28px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PRELOADER -->
+    <div id="preloader">
+        <div class="loader-ring"></div>
+    </div>
+
+    <!-- SCROLL PROGRESS BAR -->
+    <div id="scroll-progress"></div>
+
+    <!-- BACKGROUND ORBS -->
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+
+    <!-- BACK TO TOP -->
+    <button id="back-to-top" title="Retour en haut" aria-label="Retour en haut">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <!-- WHATSAPP FLOAT -->
+    <a href="https://wa.me/212631066575?text=Bonjour,%20je%20souhaite%20en%20savoir%20plus%20sur%20SmartGate" target="_blank" rel="noopener" id="whatsapp-float" title="Contactez-nous sur WhatsApp" aria-label="WhatsApp">
+        <i class="fab fa-whatsapp"></i>
+    </a>
+
+    <!-- HEADER -->
+    <header id="header">
+        <div class="nav-container">
+            <a href="#hero" class="nav-logo">
+                <div class="nav-logo-icon">SG</div>
+                <span class="nav-logo-text">Smart<span>Gate</span></span>
+            </a>
+            <button class="hamburger" id="hamburger" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+            <ul class="nav-links" id="nav-links">
+                <li><a href="#features">Fonctionnalités</a></li>
+                <li><a href="#guide">Guide</a></li>
+                <li><a href="#demo-video">Démo</a></li>
+                <li><a href="#testimonials">Témoignages</a></li>
+                <li><a href="#faq">FAQ</a></li>
+                <li><a href="#specs">Spécifications</a></li>
+                <li><a href="#order">Commander</a></li>
+            </ul>
+            <a href="#order" class="nav-cta">Commander <i class="fas fa-arrow-right" style="font-size:11px;margin-left:4px;"></i></a>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section id="hero">
+        <div class="hero-grid">
+            <div>
+                <div class="hero-badge"><span class="hero-badge-dot"></span> INJAZ MAROC · ÉDITION 2026</div>
+                <h1>La présence scolaire,<br><span class="line2">automatisée.</span></h1>
+                <p class="hero-desc">SmartGate remplace l'appel manuel par un badge RFID intelligent — chaque élève est enregistré en moins d'une seconde, et l'administration est informée en temps réel, sans effort.</p>
+                <div class="hero-btns">
+                    <a href="#demo-video" class="btn-primary"><i class="fas fa-play-circle"></i> Voir la démo</a>
+                    <a href="#order" class="btn-outline">Commander <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="hero-stats">
+                    <div><div class="stat-num" data-count="1">&lt;1s</div><div class="stat-label">Scan par élève</div></div>
+                    <div><div class="stat-num" data-count="100">100%</div><div class="stat-label">Automatique</div></div>
+                    <div><div class="stat-num" data-count="11000">11K+</div><div class="stat-label">Établissements</div></div>
+                    <div><div class="stat-num" data-count="99">99,8%</div><div class="stat-label">Fiabilité</div></div>
+                </div>
+            </div>
+            <div class="hero-device">
+                <div class="device-wrapper">
+                    <div class="float-card float-card-1">
+                        <div class="fc-val">98%</div><div class="fc-label">Taux de présence</div>
+                    </div>
+                    <div class="device-card">
+                        <div class="device-top">
+                            <div class="device-icon">🏫</div>
+                            <div><div class="device-title">Classe 3ème B</div><div class="device-sub">Aujourd'hui · 08h30</div></div>
+                            <div class="device-status"><span class="status-dot"></span> Live</div>
+                        </div>
+                        <div class="scan-list">
+                            <div class="scan-item"><div class="scan-avatar">AK</div><div><div class="scan-name">Ahmed Karimi</div><div class="scan-time">08:31:04</div></div><span class="scan-badge badge-present">Présent</span></div>
+                            <div class="scan-item"><div class="scan-avatar">SB</div><div><div class="scan-name">Sara Benali</div><div class="scan-time">08:31:22</div></div><span class="scan-badge badge-present">Présent</span></div>
+                            <div class="scan-item"><div class="scan-avatar">YO</div><div><div class="scan-name">Youssef Ouali</div><div class="scan-time">—</div></div><span class="scan-badge badge-absent">Absent</span></div>
+                            <div class="scan-item"><div class="scan-avatar">NM</div><div><div class="scan-name">Nadia Moussaoui</div><div class="scan-time">08:32:10</div></div><span class="scan-badge badge-present">Présent</span></div>
+                        </div>
+                    </div>
+                    <div class="float-card float-card-2">
+                        <div class="fc-val">24</div><div class="fc-label">Élèves scannés</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PARTENAIRES -->
+    <section id="partners">
+        <div class="partners-grid">
+            <div class="partner-logo"><i class="fas fa-school"></i> Écoles Publiques</div>
+            <div class="partner-logo"><i class="fas fa-graduation-cap"></i> Lycées Privés</div>
+            <div class="partner-logo"><i class="fas fa-university"></i> Universités</div>
+            <div class="partner-logo"><i class="fas fa-building"></i> Ministère Éducation</div>
+            <div class="partner-logo"><i class="fas fa-award"></i> Injaz Maroc 2025</div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features">
+        <div class="section-inner">
+            <div class="center-text">
+                <span class="section-label"><span class="section-label-dot"></span> Fonctionnalités</span>
+                <h2>Tout ce dont une école <span class="highlight">a besoin</span></h2>
+                <p class="section-desc">Un système complet et autonome, de la lecture du badge jusqu'au rapport mensuel, sans aucune connexion internet requise.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon-wrap"><i class="fas fa-bolt"></i></div>
+                    <div class="feature-title">Scan instantané</div>
+                    <div class="feature-desc">Badge RFID lu en moins d'une seconde, avec affichage LCD et signal sonore confirmant la présence.</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap"><i class="fas fa-chart-line"></i></div>
+                    <div class="feature-title">Dashboard temps réel</div>
+                    <div class="feature-desc">Accès administration depuis tout ordinateur du réseau scolaire, avec filtres avancés par classe et date.</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap"><i class="fas fa-file-pdf"></i></div>
+                    <div class="feature-title">Rapports automatiques</div>
+                    <div class="feature-desc">Export en PDF et Excel, statistiques hebdomadaires et mensuelles, détection des absences chroniques.</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap"><i class="fas fa-shield-halved"></i></div>
+                    <div class="feature-title">Sécurisé & fiable</div>
+                    <div class="feature-desc">Badges uniques liés à chaque élève, rejet automatique des badges invalides ou non autorisés.</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap"><i class="fas fa-wifi"></i></div>
+                    <div class="feature-title">Réseau local</div>
+                    <div class="feature-desc">Fonctionne sur le Wi-Fi interne de l'établissement, sans aucune connexion internet requise.</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon-wrap"><i class="fas fa-power-off"></i></div>
+                    <div class="feature-title">Démarrage automatique</div>
+                    <div class="feature-desc">Mise sous tension et connexion automatiques au réseau, zéro intervention manuelle quotidienne.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GUIDE -->
+    <section id="guide">
+        <div class="section-inner">
+            <div class="center-text">
+                <span class="section-label"><span class="section-label-dot"></span> Guide d'utilisation</span>
+                <h2>Comment ça <span class="highlight">fonctionne</span> ?</h2>
+                <p class="section-desc">Du badge à la porte jusqu'au rapport de l'administration, tout est fluide et automatique.</p>
+            </div>
+            <div class="steps-container">
+                <div class="step">
+                    <div class="step-num">01</div>
+                    <div class="step-body">
+                        <div class="step-title">Installation de l'appareil</div>
+                        <div class="step-desc">Fixation à côté de chaque porte de classe, connexion au Wi-Fi en 20 minutes chrono. Aucun câblage complexe.</div>
+                        <span class="step-tag">Production / Logistique</span>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">02</div>
+                    <div class="step-body">
+                        <div class="step-title">Attribution des badges</div>
+                        <div class="step-desc">Chaque élève reçoit un badge RFID personnel. Remplacement rapide en cas de perte, depuis le tableau de bord.</div>
+                        <span class="step-tag">Administration</span>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">03</div>
+                    <div class="step-body">
+                        <div class="step-title">Scan à l'entrée</div>
+                        <div class="step-desc">L'élève passe son badge devant le lecteur, l'écran affiche son prénom. L'absence est automatique si aucun scan n'est détecté.</div>
+                        <span class="step-tag">Élève</span>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">04</div>
+                    <div class="step-body">
+                        <div class="step-title">Synchronisation serveur</div>
+                        <div class="step-desc">Chaque scan est envoyé au serveur central avec horodatage précis, identifiant de la salle et statut de présence.</div>
+                        <span class="step-tag">Automatique</span>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">05</div>
+                    <div class="step-body">
+                        <div class="step-title">Dashboard administrateur</div>
+                        <div class="step-desc">Visualisation en temps réel avec filtres par classe, date, enseignant. Export des données en un clic.</div>
+                        <span class="step-tag">Administration</span>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="step-num">06</div>
+                    <div class="step-body">
+                        <div class="step-title">Génération des rapports</div>
+                        <div class="step-desc">Export PDF/Excel quotidien, détection automatique des absences chroniques et alertes par email.</div>
+                        <span class="step-tag">Rapport automatique</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- VIDEO DEMO -->
+    <section id="demo-video">
+        <div class="section-inner">
+            <div class="center-text">
+                <span class="section-label"><span class="section-label-dot"></span> Démonstration</span>
+                <h2>Voyez SmartGate <span class="highlight">en action</span></h2>
+                <p class="section-desc">Découvrez comment nos appareils simplifient la gestion des absences au quotidien.</p>
+            </div>
+            <div class="video-wrapper" id="video-wrapper">
+                <div class="video-placeholder" id="video-placeholder">
+                    <div class="play-btn"><i class="fas fa-play"></i></div>
+                </div>
+                <!-- Remplacer par une vraie vidéo YouTube si disponible -->
+                <!-- <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Démo SmartGate" frameborder="0" allowfullscreen></iframe> -->
+            </div>
+        </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section id="testimonials">
+        <div class="section-inner">
+            <div class="center-text">
+                <span class="section-label"><span class="section-label-dot"></span> Témoignages</span>
+                <h2>Ce que disent nos <span class="highlight">clients</span></h2>
+                <p class="section-desc">Des établissements de tout le Maroc nous font confiance pour automatiser leur gestion de présence.</p>
+            </div>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <div class="testimonial-quote">"</div>
+                    <div class="testimonial-text">SmartGate a transformé la gestion des absences dans notre lycée. Fini les appels interminables, tout est automatisé et fiable. Un gain de temps énorme pour nos enseignants.</div>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">MD</div>
+                        <div>
+                            <div class="testimonial-name">M. Drissi</div>
+                            <div class="testimonial-role">Directeur, Lycée Hassan II</div>
+                            <div class="testimonial-stars">★★★★★</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-quote">"</div>
+                    <div class="testimonial-text">Installation très simple, et le dashboard est intuitif. Nous avons équipé 12 salles en une journée. Le support est réactif et professionnel.</div>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">LA</div>
+                        <div>
+                            <div class="testimonial-name">Mme Laaroussi</div>
+                            <div class="testimonial-role">Responsable IT, Groupe Scolaire Al Andalous</div>
+                            <div class="testimonial-stars">★★★★★</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="testimonial-quote">"</div>
+                    <div class="testimonial-text">Les parents sont ravis de recevoir les notifications d'absence en temps réel. Cela a considérablement réduit l'absentéisme dans notre établissement.</div>
+                    <div class="testimonial-author">
+                        <div class="testimonial-avatar">KB</div>
+                        <div>
+                            <div class="testimonial-name">M. Benkirane</div>
+                            <div class="testimonial-role">Proviseur, Collège Ibn Rochd</div>
+                            <div class="testimonial-stars">★★★★★</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+        <div class="section-inner">
+            <div class="center-text">
+                <span class="section-label"><span class="section-label-dot"></span> FAQ</span>
+                <h2>Questions <span class="highlight">fréquentes</span></h2>
+                <p class="section-desc">Tout ce que vous devez savoir avant d'équiper votre établissement.</p>
+            </div>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <div class="faq-question">Combien de temps prend l'installation ? <span class="faq-icon"><i class="fas fa-plus"></i></span></div>
+                    <div class="faq-answer"><p>L'installation complète d'un appareil prend environ 20 minutes par salle. Pour un établissement de 10 salles, comptez une demi-journée avec notre équipe technique.</p></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">Faut-il une connexion internet ? <span class="faq-icon"><i class="fas fa-plus"></i></span></div>
+                    <div class="faq-answer"><p>Non, SmartGate fonctionne entièrement sur le réseau Wi-Fi local de votre établissement. Aucune connexion internet n'est requise pour le fonctionnement quotidien.</p></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">Que se passe-t-il en cas de perte d'un badge ? <span class="faq-icon"><i class="fas fa-plus"></i></span></div>
+                    <div class="faq-answer"><p>Le badge perdu peut être désactivé instantanément depuis le dashboard, et un nouveau badge est attribué à l'élève en moins d'une minute. Les badges de remplacement sont disponibles à l'unité.</p></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">Peut-on utiliser SmartGate pour le personnel également ? <span class="faq-icon"><i class="fas fa-plus"></i></span></div>
+                    <div class="faq-answer"><p>Absolument ! SmartGate gère aussi bien les élèves que le personnel enseignant et administratif. Chaque catégorie peut avoir des règles de présence différentes.</p></div>
+                </div>
+                <div class="faq-item">
+                    <div class="faq-question">Y a-t-il des frais cachés ? <span class="faq-icon"><i class="fas fa-plus"></i></span></div>
+                    <div class="faq-answer"><p>Le prix de l'appareil inclut l'installation, la formation et 20 badges. L'abonnement au dashboard est de 150 dh/mois, sans engagement. Aucun autre frais.</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SPECS -->
+    <section id="specs">
+        <div class="section-inner">
+            <div class="center-text">
+                <span class="section-label"><span class="section-label-dot"></span> Spécifications</span>
+                <h2>Fiche technique <span class="highlight">complète</span></h2>
+                <p class="section-desc">Composants, technologies et performances de SmartGate.</p>
+            </div>
+            <div class="specs-grid">
+                <div class="specs-block">
+                    <div class="specs-block-title"><i class="fas fa-microchip"></i> Hardware</div>
+                    <div class="spec-row"><span class="spec-key">Unité centrale</span><span class="spec-val">Raspberry Pi 4 (4 Go)</span></div>
+                    <div class="spec-row"><span class="spec-key">Module RFID</span><span class="spec-val">RC522 · 13.56 MHz</span></div>
+                    <div class="spec-row"><span class="spec-key">Affichage</span><span class="spec-val">LCD 16×2 rétroéclairé</span></div>
+                    <div class="spec-row"><span class="spec-key">Connexion</span><span class="spec-val">Wi-Fi double bande</span></div>
+                    <div class="spec-row"><span class="spec-key">Alimentation</span><span class="spec-val">USB-C 5V 3A</span></div>
+                </div>
+                <div class="specs-block">
+                    <div class="specs-block-title"><i class="fas fa-code"></i> Logiciel</div>
+                    <div class="spec-row"><span class="spec-key">OS</span><span class="spec-val">Raspberry Pi OS</span></div>
+                    <div class="spec-row"><span class="spec-key">Backend</span><span class="spec-val">Flask · REST API</span></div>
+                    <div class="spec-row"><span class="spec-key">Base de données</span><span class="spec-val">PostgreSQL</span></div>
+                    <div class="spec-row"><span class="spec-key">Interface web</span><span class="spec-val">React + Tailwind</span></div>
+                    <div class="spec-row"><span class="spec-key">Export</span><span class="spec-val">PDF · Excel · CSV</span></div>
+                </div>
+                <div class="specs-block">
+                    <div class="specs-block-title"><i class="fas fa-gauge-high"></i> Performances</div>
+                    <div class="spec-row"><span class="spec-key">Temps de scan</span><span class="spec-val teal">&lt; 1 seconde</span></div>
+                    <div class="spec-row"><span class="spec-key">Distance lecture</span><span class="spec-val">0 – 5 cm</span></div>
+                    <div class="spec-row"><span class="spec-key">Capacité élèves</span><span class="spec-val">Illimitée</span></div>
+                    <div class="spec-row"><span class="spec-key">Démarrage</span><span class="spec-val">Automatique</span></div>
+                </div>
+                <div class="specs-block">
+                    <div class="specs-block-title"><i class="fas fa-tag"></i> Tarification</div>
+                    <div class="spec-row"><span class="spec-key">Prix unitaire</span><span class="spec-val teal">2 500 dh</span></div>
+                    <div class="spec-row"><span class="spec-key">Installation</span><span class="spec-val">✓ Incluse</span></div>
+                    <div class="spec-row"><span class="spec-key">Badges inclus</span><span class="spec-val">20 badges</span></div>
+                    <div class="spec-row"><span class="spec-key">Garantie</span><span class="spec-val">6 mois</span></div>
+                    <div class="spec-row"><span class="spec-key">Abonnement dashboard</span><span class="spec-val">150 dh/mois</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ORDER -->
+    <section id="order">
+        <div class="section-inner">
+            <div class="center-text">
+                <span class="section-label"><span class="section-label-dot"></span> Commander</span>
+                <h2>Équipez votre <span class="highlight">établissement</span></h2>
+                <p class="section-desc">Offres adaptées à toutes les tailles d'établissement, avec installation et livraison incluses partout au Maroc.</p>
+            </div>
+            <div class="order-grid">
+                <div class="order-card">
+                    <div class="order-icon">🏫</div>
+                    <div class="order-title">Starter</div>
+                    <div class="order-desc">Idéal pour 1 à 2 salles, parfait pour tester le système avant de l'étendre.</div>
+                    <div class="order-price">2 500 dh</div>
+                    <div class="order-price-note">par appareil · livraison incluse</div>
+                    <ul class="order-features">
+                        <li><i class="fas fa-check"></i> 1 appareil SmartGate</li>
+                        <li><i class="fas fa-check"></i> 20 badges RFID inclus</li>
+                        <li><i class="fas fa-check"></i> Installation + formation</li>
+                        <li><i class="fas fa-check"></i> Dashboard réseau local</li>
+                        <li><i class="fas fa-check"></i> 1 mois support gratuit</li>
+                    </ul>
+                    <a href="#" class="btn-order btn-order-outline" onclick="openModal('Starter'); return false;">Commander Starter</a>
+                </div>
+                <div class="order-card featured">
+                    <div class="order-icon">🏆</div>
+                    <div class="order-title">École Complète</div>
+                    <div class="order-desc">Déploiement multi-salles, solution tout-en-un pour votre établissement.</div>
+                    <div class="order-price">Sur devis</div>
+                    <div class="order-price-note">selon le nombre de salles</div>
+                    <ul class="order-features">
+                        <li><i class="fas fa-check"></i> Toutes les salles équipées</li>
+                        <li><i class="fas fa-check"></i> Badges pour tous les élèves</li>
+                        <li><i class="fas fa-check"></i> Installation complète</li>
+                        <li><i class="fas fa-check"></i> Dashboard avancé + stats</li>
+                        <li><i class="fas fa-check"></i> 6 mois support prioritaire</li>
+                    </ul>
+                    <a href="#" class="btn-order" onclick="openModal('École Complète'); return false;">Demander un devis</a>
+                </div>
+            </div>
+            <div class="contact-grid">
+                <div class="contact-item">
+                    <div class="contact-icon">📞</div>
+                    <div><div class="contact-label">Téléphone</div><div class="contact-val">+212 31066575</div></div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">📧</div>
+                    <div><div class="contact-label">Email</div><div class="contact-val">sahif.net@gmail.com</div></div>
+                </div>
+                <div class="contact-item">
+                    <div class="contact-icon">📍</div>
+                    <div><div class="contact-label">Livraison</div><div class="contact-val">Tout le Maroc</div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-grid">
+            <div>
+                <div class="footer-logo">Smart<span>Gate</span></div>
+                <p class="footer-sub">Système de gestion intelligente des absences scolaires. Conçu et fabriqué au Maroc dans le cadre du programme Injaz Maroc 2025.</p>
+            </div>
+            <div>
+                <div class="footer-heading">Navigation</div>
+                <ul class="footer-links-list">
+                    <li><a href="#features">Fonctionnalités</a></li>
+                    <li><a href="#guide">Guide</a></li>
+                    <li><a href="#demo-video">Démo vidéo</a></li>
+                    <li><a href="#testimonials">Témoignages</a></li>
+                </ul>
+            </div>
+            <div>
+                <div class="footer-heading">Ressources</div>
+                <ul class="footer-links-list">
+                    <li><a href="#faq">FAQ</a></li>
+                    <li><a href="#specs">Spécifications</a></li>
+                    <li><a href="#order">Commander</a></li>
+                    <li><a href="#">Documentation</a></li>
+                </ul>
+            </div>
+            <div>
+                <div class="footer-heading">Newsletter</div>
+                <p style="font-size:13px;color:var(--gray);margin-bottom:8px;">Restez informé des mises à jour et nouveautés.</p>
+                <form class="footer-newsletter-form" onsubmit="event.preventDefault(); subscribeNewsletter();">
+                    <input type="email" placeholder="votre@email.com" required>
+                    <button type="submit">OK</button>
+                </form>
+            </div>
+        </div>
+        <div class="footer-bottom">© 2025 SmartGate · Tous droits réservés · Injaz Maroc</div>
+    </footer>
+
+    <!-- MODAL COMMANDE -->
+    <div class="modal-overlay" id="modal" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <h3>🛒 Passer une commande</h3>
+            <p>Remplissez ce formulaire, notre équipe vous recontactera sous 24 heures.</p>
+            <form id="order-form" onsubmit="submitForm(event); return false;">
+                <div class="form-group"><label>Établissement *</label><input type="text" placeholder="Lycée Mohammed VI, Casablanca" id="schoolName" required></div>
+                <div class="form-group"><label>Responsable *</label><input type="text" placeholder="Nom complet" id="respName" required></div>
+                <div class="form-group"><label>Email *</label><input type="email" placeholder="contact@etablissement.ma" id="email" required></div>
+                <div class="form-group"><label>Téléphone *</label><input type="tel" placeholder="+212 6XX XXX XXX" id="phone" required></div>
+                <div class="form-group"><label>Offre choisie</label><select id="modal-offer"><option>Starter — 1 appareil (2 500 dh)</option><option>École Complète — Sur devis</option></select></div>
+                <div class="form-group"><label>Nombre de salles</label><input type="number" placeholder="Ex: 8" id="rooms" min="1"></div>
+                <div class="form-group"><label>Message</label><textarea placeholder="Informations complémentaires, préférences..." rows="3" id="message"></textarea></div>
+                <div class="modal-btns"><button type="button" class="btn-close" onclick="closeModal()">Annuler</button><button type="submit" class="btn-submit">Envoyer la demande <i class="fas fa-check"></i></button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast">✓ Demande envoyée avec succès ! Retour sous 24h.</div>
+
+    <script>
+        // ========== PRELOADER ==========
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('preloader').classList.add('hidden');
+            }, 600);
+        });
+
+        // ========== SCROLL PROGRESS BAR ==========
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrollPercent = (scrollTop / docHeight) * 100;
+            document.getElementById('scroll-progress').style.width = scrollPercent + '%';
+
+            // Back to top visibility
+            const backToTop = document.getElementById('back-to-top');
+            if (scrollTop > 500) {
+                backToTop.classList.add('visible');
+            } else {
+                backToTop.classList.remove('visible');
+            }
+
+            // Header shadow
+            const header = document.getElementById('header');
+            if (scrollTop > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+
+            // Active nav link
+            let current = '';
+            document.querySelectorAll('section[id]').forEach(s => {
+                if (window.scrollY >= s.offsetTop - 120) current = s.id;
+            });
+            document.querySelectorAll('.nav-links a').forEach(a => {
+                a.classList.remove('active');
+                if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+            });
+        });
+
+        // ========== BACK TO TOP ==========
+        document.getElementById('back-to-top').addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // ========== HAMBURGER MENU ==========
+        const hamburger = document.getElementById('hamburger');
+        const navLinks = document.getElementById('nav-links');
+        hamburger.addEventListener('click', () => {
+            hamburger.classList.toggle('active');
+            navLinks.classList.toggle('open');
+        });
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                hamburger.classList.remove('active');
+                navLinks.classList.remove('open');
+            });
+        });
+
+        // ========== FAQ ACCORDION ==========
+        document.querySelectorAll('.faq-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const wasActive = item.classList.contains('active');
+                document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('active'));
+                if (!wasActive) item.classList.add('active');
+            });
+        });
+
+        // ========== VIDEO PLACEHOLDER ==========
+        document.getElementById('video-placeholder')?.addEventListener('click', () => {
+            const wrapper = document.getElementById('video-wrapper');
+            wrapper.innerHTML =
+                '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#000;color:var(--teal);font-family:var(--font-heading);font-size:18px;text-align:center;padding:20px;">📹<br>Vidéo de démonstration<br>disponible prochainement</div>';
+        });
+
+        // ========== MODAL ==========
+        function openModal(offer) {
+            const modal = document.getElementById('modal');
+            const select = document.getElementById('modal-offer');
+            if (offer === 'École Complète') select.selectedIndex = 1;
+            else select.selectedIndex = 0;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(e) {
+            if (!e || e.target === document.getElementById('modal')) {
+                document.getElementById('modal').classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.getElementById('modal').classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        });
+
+        function submitForm(e) {
+            e.preventDefault();
+            document.getElementById('modal').classList.remove('active');
+            document.body.style.overflow = '';
+            const toast = document.getElementById('toast');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 4000);
+            // Reset form
+            document.getElementById('order-form').reset();
+        }
+
+        function subscribeNewsletter() {
+            const toast = document.getElementById('toast');
+            toast.textContent = '✓ Inscription à la newsletter réussie !';
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.textContent = '✓ Demande envoyée avec succès ! Retour sous 24h.';
+            }, 4000);
+        }
+
+        // ========== INTERSECTION OBSERVER ==========
+        const observerOptions = { threshold: 0.12, rootMargin: '0px 0px -40px 0px' };
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.style.opacity = '1';
+                    e.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+        document.querySelectorAll(
+            '.feature-card, .step, .order-card, .specs-block, .contact-item, .testimonial-card, .faq-item, .partner-logo'
+            ).forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(28px)';
+            el.style.transition = 'opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1)';
+            observer.observe(el);
+        });
+
+        // ========== SMOOTH SCROLL FOR SAFARI ==========
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                const target = document.querySelector(targetId);
+                if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        console.log('%c SmartGate %c v2.0 %c prêt.',
+            'background:#00d4c8;color:#000;padding:6px 10px;border-radius:6px 0 0 6px;font-weight:bold;',
+            'background:#0a1830;color:#fff;padding:6px 10px;border-radius:0 6px 6px 0;',
+            'color:#8895b5;');
+        console.log('%c🚀 Gestion intelligente des absences · Injaz Maroc 2025', 'color:#00d4c8;font-style:italic;');
+    </script>
+</body>
+</html>
